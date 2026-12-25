@@ -216,7 +216,7 @@ jobs:
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: "v3.1.5"
+          cosign-release: "v3.1.7"
 
       # Old bundle format, so rpm-ostree and bootc can verify it:
       # https://github.com/coreos/rpm-ostree/issues/5509
@@ -233,7 +233,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install ORAS
-        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
 
       # Artifact Hub reads the repository metadata from this tag.
       - name: Push Artifact Hub metadata
