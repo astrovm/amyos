@@ -42,6 +42,8 @@ jobs:
 
       - name: Pick distributions
         id: pick
+        # Named, bash also fails when git does. The script would pick nothing for an empty list.
+        shell: bash
         env:
           EVENT: ${{ github.event_name }}
         run: |
