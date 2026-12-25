@@ -7,11 +7,10 @@ on:
     paths-ignore:
       - "**/README.md"
   workflow_dispatch:
+  # Every pull request, so CI / Required always reports. The changes job picks what to build.
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - "**/README.md"
   schedule:
     - cron: "05 10 * * *" # Daily, to pick up Fedora updates in the bootc image
     - cron: "35 10 * * 1" # Weekly Debian ISOs, Monday at 10:35 UTC
@@ -22,21 +21,57 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request builds only the distributions whose files it changed. Other events build all.
+  changes:
+    name: Pick distributions
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      distros: ${{ steps.pick.outputs.distros }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its first parent, the base branch.
+          fetch-depth: 2
+
+      - name: Test the script
+        run: bash tests/changed-distros.test.sh
+
+      - name: Pick distributions
+        id: pick
+        # Named, bash also fails when git does. The script would pick nothing for an empty list.
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" == pull_request ]]; then
+            distros="$(git diff --name-only --no-renames HEAD^1 HEAD | tests/changed-distros.sh)"
+          else
+            distros='["debian","fedora"]'
+          fi
+          echo "Building: $distros"
+          echo "distros=$distros" >> "$GITHUB_OUTPUT"
+
   build_iso:
     name: Build ISO (${{ matrix.distro }}, ${{ matrix.arch }})
-    if: github.event_name != 'schedule' || github.event.schedule == '35 10 * * 1'
+    needs: changes
+    if: needs.changes.outputs.distros != '[]' && (github.event_name != 'schedule' || github.event.schedule == '35 10 * * 1')
     strategy:
       fail-fast: false
       matrix:
-        distro: [debian, fedora]
+        distro: ${{ fromJSON(needs.changes.outputs.distros) }}
         arch: [amd64, arm64]
         include:
           - { arch: amd64, runner: ubuntu-26.04 }
           - { arch: arm64, runner: ubuntu-26.04-arm }
-          - { distro: debian, recipe: build, artifact: amyos-debian-testing-iso }
-          - { distro: fedora, recipe: build-fedora-iso, artifact: amyos-fedora-iso }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    # Not in the matrix's include: there, a distribution left out of the build would come back.
+    env:
+      RECIPE: ${{ matrix.distro == 'fedora' && 'build-fedora-iso' || 'build' }}
 
     permissions:
       contents: read
@@ -50,7 +85,7 @@ jobs:
 
       # live-build needs real root to build the chroot
       - name: Build ISO
-        run: sudo "$(command -v just)" ${{ matrix.recipe }}
+        run: sudo "$(command -v just)" "$RECIPE"
 
       # GitHub's ARM64 runners have no KVM.
       - name: Boot ISO
@@ -71,7 +106,7 @@ jobs:
       - name: Upload ISO
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.artifact }}-${{ matrix.arch }}
+          name: ${{ matrix.distro == 'fedora' && 'amyos-fedora-iso' || 'amyos-debian-testing-iso' }}-${{ matrix.arch }}
           path: output/
           compression-level: 0
           retention-days: 7
@@ -146,7 +181,8 @@ jobs:
   # The Fedora bootc image publishes from the default branch only, never from PRs.
   build_fedora:
     name: Build Fedora image (${{ matrix.arch }})
-    if: github.event_name != 'schedule' || github.event.schedule == '05 10 * * *'
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.distros), 'fedora') && (github.event_name != 'schedule' || github.event.schedule == '05 10 * * *')
     strategy:
       fail-fast: false
       matrix:
@@ -251,6 +287,7 @@ jobs:
     # Always report a result, including when a prerequisite failed or was skipped.
     if: ${{ always() && github.event_name == 'pull_request' }}
     needs:
+      - changes
       - build_iso
       - build_fedora
     runs-on: ubuntu-26.04
