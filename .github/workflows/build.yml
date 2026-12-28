@@ -295,6 +295,8 @@ jobs:
     permissions: {}
     steps:
       - name: Require every PR validation job to pass
+        # A job that found no runner is "abandoned", which is neither a failure nor cancelled.
+        # The builds are skipped when a change needs no image.
         env:
           RESULTS: ${{ toJSON(needs.*.result) }}
-        run: jq --exit-status 'length > 0 and all(. != "failure" and . != "cancelled")' <<< "$RESULTS"
+        run: jq --exit-status 'length > 0 and all(. == "success" or . == "skipped")' <<< "$RESULTS"
