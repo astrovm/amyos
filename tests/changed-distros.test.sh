@@ -24,8 +24,7 @@ check "$both" fedora/raspberry-pi.sh debian/raspberry-pi.sh
 
 # Every file outside the two folders either feeds both builds or is listed as in none.
 ignored=(README.md LICENSE .gitignore cosign.pub artifacthub-repo.yml branding/README.md
-  branding/mark.svg branding/render.sh .github/renovate.json
-  .github/workflows/live-config-tests.yml tests/live-screen-lock.sh
+  branding/mark.svg branding/render.sh .github/renovate.json tests/live-screen-lock.sh
   repo_files/amy-logo-black.png repo_files/amy-logo-white.png)
 for file in "${ignored[@]}"; do
   [[ -f "$file" ]] || { echo "$file is gone, so remove it from changed-distros.sh" >&2; exit 1; }
