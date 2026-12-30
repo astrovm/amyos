@@ -13,7 +13,7 @@ while IFS= read -r file; do
     # Artifact Hub's file is only read when publishing, which pull requests never do.
     README.md | LICENSE | .gitignore | cosign.pub | artifacthub-repo.yml | repo_files/* | \
       branding/README.md | branding/mark.svg | branding/render.sh | .github/renovate.json | \
-      tests/live-screen-lock.sh) ;;
+      .github/workflows/live-config-tests.yml | tests/live-screen-lock.sh) ;;
     *) debian=true fedora=true ;;
   esac
 done

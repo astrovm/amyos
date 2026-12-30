@@ -53,23 +53,13 @@ jobs:
           echo "Building: $distros"
           echo "distros=$distros" >> "$GITHUB_OUTPUT"
 
-  screen-lock:
+  # Pushes to main run it on their own.
+  live-session:
     name: Live session settings
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
-    runs-on: ubuntu-26.04
-    container: debian:testing
-    timeout-minutes: 20
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/live-config-tests.yml
     permissions:
       contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install KDE config tools
-        run: apt-get update -qq && apt-get install -y --no-install-recommends libkf6config-bin passwd
-
-      - name: Check live-user settings and installed-user isolation
-        run: sh tests/live-screen-lock.sh
 
   build_iso:
     name: Build ISO (${{ matrix.distro }}, ${{ matrix.arch }})
@@ -304,7 +294,7 @@ jobs:
     if: ${{ always() && github.event_name == 'pull_request' }}
     needs:
       - changes
-      - screen-lock
+      - live-session
       - build_iso
       - build_fedora
     runs-on: ubuntu-26.04
