@@ -17,7 +17,7 @@ on:
 
 # A newer commit replaces the running build. Manual runs publish, so they always finish.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.schedule || github.head_ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.schedule || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -54,6 +54,14 @@ jobs:
           fi
           echo "Building: $distros"
           echo "distros=$distros" >> "$GITHUB_OUTPUT"
+
+  # Pushes to main run it on their own.
+  live-session:
+    name: Live session settings
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/live-config-tests.yml
+    permissions:
+      contents: read
 
   build_iso:
     name: Build ISO (${{ matrix.distro }}, ${{ matrix.arch }})
@@ -288,6 +296,7 @@ jobs:
     if: ${{ always() && github.event_name == 'pull_request' }}
     needs:
       - changes
+      - live-session
       - build_iso
       - build_fedora
     runs-on: ubuntu-26.04

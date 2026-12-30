@@ -1,15 +1,11 @@
 name: Live session settings
 on:
-  pull_request:
+  # The build workflow runs it for every pull request to main, so that CI / Required waits for it.
+  workflow_call:
   push:
     branches: [main]
 permissions:
   contents: read
-
-# New commits supersede older runs for the same pull request.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   screen-lock:
