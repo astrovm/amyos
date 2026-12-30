@@ -9,8 +9,6 @@ on:
   workflow_dispatch:
   # Every pull request, so CI / Required always reports. The changes job picks what to build.
   pull_request:
-    branches:
-      - main
   schedule:
     - cron: "05 10 * * *" # Daily, to pick up Fedora updates in the bootc image
     - cron: "35 10 * * 1" # Weekly Debian ISOs, Monday at 10:35 UTC
