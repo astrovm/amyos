@@ -1,6 +1,6 @@
 name: Live session settings
 on:
-  # The build workflow runs it for every pull request, so that CI / Required waits for it.
+  # The build workflow runs it for every pull request to main, so that CI / Required waits for it.
   workflow_call:
   push:
     branches: [main]
