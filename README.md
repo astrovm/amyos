@@ -47,3 +47,4 @@ just build-fedora           # Fedora bootc image, as localhost/amyos:fedora
 just test-iso output/X.iso  # Boot an AMD64 ISO in a VM and check that Plasma starts
 just run-vm                 # Boot the newest ISO
 ```
+
